@@ -1,0 +1,9 @@
+containers/
+envs/
+data/
+logs/
+results/
+work/
+.vscode/
+.nextflow/
+.nextflow.log*
