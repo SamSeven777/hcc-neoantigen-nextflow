@@ -1,21 +1,26 @@
 # HCC Multi-Omics Neoantigen Discovery Pipeline
 
+This Nextflow workflow uses public hepatocellular carcinoma (HCC) sequencing data to ask which tumor variants overlap regions with evidence of translation and could yield peptides that bind the patient's HLA class I alleles.
 
+## From sequencing reads to peptide candidates
 
-## Introduction
+```mermaid
+flowchart TD
+    RNA["Tumor and matched normal RNA-seq"] --> RA["fastp, rRNA and mitochondrial depletion, STAR"]
+    RA --> Variants["GATK preprocessing and paired Mutect2 calls"]
+    Ribo["Ribo-seq reads"] --> BA["fastp, rRNA and mitochondrial depletion, STAR"]
+    BA --> ORFs["RiboTricer · select tumor ORF calls"]
+    Variants --> Overlap["Intersect variants with tumor ORF intervals by patient"]
+    ORFs --> Overlap
+    RNA -->|Original normal reads| HLA["OptiType · patient HLA class I alleles"]
+    HLA --> Predict["pVACseq with NetMHCpan"]
+    Overlap --> Predict
+    Predict --> Peptides["Predicted peptide binders"]
+```
 
-This repository contains a reproducible, scalable Nextflow pipeline designed to identify and prioritize candidate mutation-derived neoantigens in hepatocellular carcinoma (HCC). 
+The ORF overlap supplies regional evidence of translation. Proving that the mutant peptide is presented would require peptide-level evidence. FragPipe on the Windows workstation is a separate immunopeptidomics analysis.
 
-Traditional neoantigen prediction relies heavily on DNA sequencing to identify somatic variants, which often results in a high false-positive rate of predicted peptides that are never actually manufactured by the tumor cell. This pipeline addresses that limitation by integrating paired tumor/normal transcriptomic and translatomic data, culminating in cross-validation with mass spectrometry.
-
-The workflow integrates three distinct biological layers to confidently predict MHC-presented peptides:
-* **RNA-seq (The Transcriptome):** Utilizes matched tumor-normal pairs to call somatic variants (SNVs/indels) and quantify RNA expression. This ensures candidate mutations are actively transcribed.
-* **Ribo-seq (The Translatome):** Maps Ribosome-Protected Fragments (RPFs) to confirm that the mutated transcripts are actively translated in the correct reading frame. This step filters out untranslated variants and enables the discovery of novel, tumor-specific open reading frames (ORFs).
-* **Immunopeptidomics (The Presentome):** Cross-references the *in silico* predicted, translated neoantigens against customized mass spectrometry (MS) searches of MHC-eluted peptides to provide direct physical evidence of antigen presentation.
-
-Built natively for High-Performance Computing (HPC) environments, the pipeline uses SLURM for job orchestration and relies entirely on Singularity/Conda environments to ensure strict reproducibility.
-
----
+The [workflow](main.nf) defines all stages in the figure. The [archive record](ARCHIVE.md) confirms historical outputs for alignment, variant calling and HLA typing. End-to-end peptide prediction and a match to a FragPipe spectrum remain unverified.
 
 ## Project Structure
 
